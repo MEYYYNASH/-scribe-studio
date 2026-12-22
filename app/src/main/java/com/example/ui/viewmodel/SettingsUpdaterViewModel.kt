@@ -72,9 +72,9 @@ class SettingsUpdaterViewModel @JvmOverloads constructor(
         viewModelScope.launch { settingsStore.setAutoCheckUpdates(enabled) }
     }
 
-    fun saveGithubRepository(owner: String, repo: String) {
+    fun saveGithubRepository(owner: String, repo: String, token: String = "") {
         viewModelScope.launch {
-            settingsStore.setGithubRepository(owner, repo)
+            settingsStore.setGithubRepository(owner, repo, token)
         }
     }
 
@@ -85,7 +85,7 @@ class SettingsUpdaterViewModel @JvmOverloads constructor(
                 checkStatus = UpdateCheckStatus.CHECKING,
                 statusMessage = "Checking github.com/${cfg.githubOwner}/${cfg.githubRepo}..."
             )
-            updateManager.fetchLatestRelease(cfg.githubOwner, cfg.githubRepo)
+            updateManager.fetchLatestRelease(cfg.githubOwner, cfg.githubRepo, cfg.githubToken)
                 .onSuccess { release ->
                     settingsStore.setLastUpdateCheck(System.currentTimeMillis())
                     val hasNewer = GitHubUpdateManager.isNewerVersion(BuildConfig.VERSION_NAME, release.version)
@@ -108,16 +108,21 @@ class SettingsUpdaterViewModel @JvmOverloads constructor(
                         statusMessage = err.localizedMessage ?: "Failed to check GitHub Releases."
                     )
                 }
-            loadReleaseHistory(cfg.githubOwner, cfg.githubRepo)
+            loadReleaseHistory(cfg.githubOwner, cfg.githubRepo, force = true)
         }
     }
 
-    fun loadReleaseHistory(ownerOverride: String? = null, repoOverride: String? = null) {
+    fun loadReleaseHistory(
+        ownerOverride: String? = null,
+        repoOverride: String? = null,
+        force: Boolean = false
+    ) {
+        if (!force && _updaterState.value.releaseHistory.isNotEmpty()) return
         viewModelScope.launch {
             val cfg = settingsStore.settingsFlow.first()
             val owner = ownerOverride ?: cfg.githubOwner
             val repo = repoOverride ?: cfg.githubRepo
-            updateManager.fetchReleaseHistory(owner, repo).onSuccess { list ->
+            updateManager.fetchReleaseHistory(owner, repo, cfg.githubToken).onSuccess { list ->
                 _updaterState.value = _updaterState.value.copy(releaseHistory = list)
             }
         }

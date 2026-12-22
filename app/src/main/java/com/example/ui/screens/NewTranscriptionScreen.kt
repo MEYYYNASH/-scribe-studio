@@ -53,11 +53,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -65,15 +64,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.example.R
 import com.example.data.model.SessionStatus
 import com.example.data.model.TranscriptionLanguageMode
 import com.example.data.model.formatFileSize
@@ -84,11 +80,15 @@ import com.example.ui.components.LiveRecordingWaveformCanvas
 import com.example.ui.theme.EmeraldSuccess
 import com.example.ui.theme.RoseError
 import com.example.ui.viewmodel.TranscribeViewModel
+import kotlinx.coroutines.flow.Flow
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun NewTranscriptionScreen(
     viewModel: TranscribeViewModel,
+    isUploadMode: Boolean,
+    onUploadModeChange: (Boolean) -> Unit,
+    primaryActionEvents: Flow<Unit>,
     onSessionCreated: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -96,7 +96,6 @@ fun NewTranscriptionScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val recState by viewModel.recordingState.collectAsStateWithLifecycle()
 
-    var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     var hasMicPermission by remember {
         mutableStateOf(
             ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
@@ -129,6 +128,22 @@ fun NewTranscriptionScreen(
         }
     }
 
+    LaunchedEffect(primaryActionEvents, isUploadMode, hasMicPermission, recState.isRecording, uiState.isProcessing) {
+        primaryActionEvents.collect {
+            when {
+                recState.isRecording -> viewModel.stopAndTranscribeRecording(onSessionCreated)
+                isUploadMode -> if (!uiState.isProcessing) singleAudioPicker.launch(arrayOf("audio/*"))
+                else -> if (!uiState.isProcessing) {
+                    if (hasMicPermission) {
+                        viewModel.startRecording()
+                    } else {
+                        micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                    }
+                }
+            }
+        }
+    }
+
     val infiniteTransition = rememberInfiniteTransition(label = "recPulse")
     val pulseScale by infiniteTransition.animateFloat(
         initialValue = 1f,
@@ -144,7 +159,7 @@ fun NewTranscriptionScreen(
         modifier = modifier
             .fillMaxSize()
             .padding(horizontal = 16.dp),
-        contentPadding = PaddingValues(top = 16.dp, bottom = 120.dp),
+        contentPadding = PaddingValues(top = 16.dp, bottom = 148.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
@@ -227,8 +242,8 @@ fun NewTranscriptionScreen(
         item {
             SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
                 SegmentedButton(
-                    selected = selectedTab == 0,
-                    onClick = { selectedTab = 0 },
+                    selected = !isUploadMode,
+                    onClick = { onUploadModeChange(false) },
                     shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
                     modifier = Modifier.testTag("tab_record_audio")
                 ) {
@@ -237,8 +252,8 @@ fun NewTranscriptionScreen(
                     Text("Record Mic")
                 }
                 SegmentedButton(
-                    selected = selectedTab == 1,
-                    onClick = { selectedTab = 1 },
+                    selected = isUploadMode,
+                    onClick = { onUploadModeChange(true) },
                     shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
                     modifier = Modifier.testTag("tab_upload_audio")
                 ) {
@@ -249,7 +264,7 @@ fun NewTranscriptionScreen(
             }
         }
 
-        if (selectedTab == 0) {
+        if (!isUploadMode) {
             item {
                 GlassCard(accentBorder = recState.isRecording) {
                     Row(

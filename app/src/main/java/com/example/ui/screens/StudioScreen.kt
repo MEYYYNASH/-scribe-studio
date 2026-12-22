@@ -1,6 +1,7 @@
 package com.example.ui.screens
 
 import android.content.Intent
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -48,6 +49,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -55,6 +57,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.SpanStyle
@@ -77,6 +81,8 @@ import com.example.ui.viewmodel.StudioViewModel
 fun StudioScreen(
     sessionId: String?,
     viewModel: StudioViewModel,
+    nestedScrollConnection: NestedScrollConnection,
+    onModalVisibilityChange: (Boolean) -> Unit,
     onGoToCreate: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -89,6 +95,26 @@ fun StudioScreen(
     var editingSegment by remember { mutableStateOf<TranscriptSegment?>(null) }
     var editingTitle by remember { mutableStateOf(false) }
     var titleDraft by remember { mutableStateOf("") }
+
+    val hasModalOpen = showExportSheet || showTranslateDialog || editingSegment != null || editingTitle
+
+    LaunchedEffect(hasModalOpen) {
+        onModalVisibilityChange(hasModalOpen)
+    }
+
+    DisposableEffect(Unit) {
+        onDispose { onModalVisibilityChange(false) }
+    }
+
+    BackHandler(enabled = hasModalOpen || state.searchQuery.isNotBlank()) {
+        when {
+            showExportSheet -> showExportSheet = false
+            showTranslateDialog -> showTranslateDialog = false
+            editingSegment != null -> editingSegment = null
+            editingTitle -> editingTitle = false
+            state.searchQuery.isNotBlank() -> viewModel.onSearchQueryChange("")
+        }
+    }
 
     LaunchedEffect(sessionId) {
         if (sessionId != null) {
@@ -211,6 +237,7 @@ fun StudioScreen(
                         isAiBusy = state.isAiBusy,
                         aiNoticeMessage = viewModel.aiNoticeMessage,
                         aiStatusMessage = state.aiStatusMessage,
+                        nestedScrollConnection = nestedScrollConnection,
                         onSearchChange = viewModel::onSearchQueryChange,
                         onSummarize = viewModel::generateAiSummary,
                         onOpenTranslate = { showTranslateDialog = true },
@@ -262,6 +289,7 @@ fun StudioScreen(
                     isAiBusy = state.isAiBusy,
                     aiNoticeMessage = viewModel.aiNoticeMessage,
                     aiStatusMessage = state.aiStatusMessage,
+                    nestedScrollConnection = nestedScrollConnection,
                     onSearchChange = viewModel::onSearchQueryChange,
                     onSummarize = viewModel::generateAiSummary,
                     onOpenTranslate = { showTranslateDialog = true },
@@ -484,6 +512,7 @@ private fun StudioTranscriptColumn(
     isAiBusy: Boolean,
     aiNoticeMessage: String,
     aiStatusMessage: String?,
+    nestedScrollConnection: NestedScrollConnection,
     onSearchChange: (String) -> Unit,
     onSummarize: () -> Unit,
     onOpenTranslate: () -> Unit,
@@ -568,8 +597,10 @@ private fun StudioTranscriptColumn(
         Spacer(modifier = Modifier.height(8.dp))
 
         LazyColumn(
-            modifier = Modifier.weight(1f),
-            contentPadding = PaddingValues(bottom = 120.dp),
+            modifier = Modifier
+                .weight(1f)
+                .nestedScroll(nestedScrollConnection),
+            contentPadding = PaddingValues(bottom = 148.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             item {

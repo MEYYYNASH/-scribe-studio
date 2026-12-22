@@ -1,0 +1,6 @@
+{
+  "name": "Scribe Studio",
+  "description": "AI audio transcription and subtitle workbench supporting Khmer, English, and multilingual speech recognition, speaker diarization, synced playback, multi-format exports, and GitHub Releases in-app updates.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

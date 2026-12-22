@@ -1,0 +1,13 @@
+<resources>
+    <string name="app_name">Scribe Studio</string>
+    <string name="app_tagline">AI Audio Transcription &amp; Subtitle Workbench</string>
+    <string name="nav_dashboard">Dashboard</string>
+    <string name="nav_create">New</string>
+    <string name="nav_studio">Studio</string>
+    <string name="nav_settings">Settings</string>
+    <string name="ai_demo_notice">AI Demo Mode: Live Gemini transcription, translation &amp; summarization require Firebase AI Logic. Showing sample AI output.</string>
+    <string name="mic_permission_rationale">Microphone access is needed to record audio and stream live speech recognition.</string>
+    <string name="grant_permission">Grant Microphone</string>
+    <string name="max_file_size_error">File exceeds the 100 MB maximum limit.</string>
+    <string name="unsupported_format_error">Unsupported format. Choose MP3, WAV, M4A, WebM, OGG, or FLAC.</string>
+</resources>

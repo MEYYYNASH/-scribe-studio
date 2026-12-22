@@ -1,17 +1,14 @@
 package com.example.ui.components
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,7 +20,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -56,24 +52,25 @@ data class IslandNavItem(
     val hasBadge: Boolean = false
 )
 
+/**
+ * Clean floating island capsule inspired by modern iOS/Material 3 pill docks:
+ * - Crisp obsidian/frosted capsule hovering above the navigation bar
+ * - Selected item highlights inside a bright circular/rounded pill with high-contrast icon
+ * - Generous 48.dp+ touch targets and optional stacked quick-tray pill above
+ */
 @Composable
 fun FloatingIslandNavBar(
     items: List<IslandNavItem>,
     currentRoute: String,
     onSelect: (String) -> Unit,
+    isDark: Boolean = isSystemInDarkTheme(),
     modifier: Modifier = Modifier
 ) {
-    val islandShape = RoundedCornerShape(34.dp)
+    val capsuleColor = if (isDark) Color(0xFF14141E).copy(alpha = 0.92f) else Color(0xFF13131A).copy(alpha = 0.94f)
     val borderBrush = Brush.verticalGradient(
         listOf(
-            Color.White.copy(alpha = 0.22f),
-            MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)
-        )
-    )
-    val glassSurface = Brush.verticalGradient(
-        listOf(
-            MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.86f),
-            MaterialTheme.colorScheme.surface.copy(alpha = 0.82f)
+            Color.White.copy(alpha = 0.20f),
+            Color.White.copy(alpha = 0.06f)
         )
     )
 
@@ -81,98 +78,70 @@ fun FloatingIslandNavBar(
         modifier = modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+            .padding(horizontal = 22.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center
     ) {
         Surface(
             modifier = Modifier
-                .widthIn(max = 460.dp)
+                .widthIn(max = 360.dp)
                 .fillMaxWidth(),
-            shape = islandShape,
+            shape = CircleShape,
             color = Color.Transparent,
             border = BorderStroke(1.dp, borderBrush),
-            shadowElevation = 20.dp
+            shadowElevation = 22.dp
         ) {
             Row(
                 modifier = Modifier
-                    .background(glassSurface)
-                    .padding(horizontal = 8.dp, vertical = 7.dp),
+                    .background(capsuleColor)
+                    .padding(horizontal = 8.dp, vertical = 6.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 items.forEach { item ->
                     val selected = currentRoute == item.route
-                    val contentColor by animateColorAsState(
-                        targetValue = if (selected) {
-                            Color.White
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
+                    val pillBg by animateColorAsState(
+                        targetValue = if (selected) Color.White else Color.Transparent,
                         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-                        label = "navItemColor"
+                        label = "islandPillBg"
                     )
-                    val activePillBrush = Brush.horizontalGradient(
-                        listOf(
-                            MaterialTheme.colorScheme.primary.copy(alpha = 0.92f),
-                            MaterialTheme.colorScheme.secondary.copy(alpha = 0.82f)
-                        )
+                    val iconTint by animateColorAsState(
+                        targetValue = if (selected) Color(0xFF111118) else Color.White.copy(alpha = 0.68f),
+                        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                        label = "islandIconTint"
+                    )
+                    val pillWidth by animateDpAsState(
+                        targetValue = if (selected) 56.dp else 50.dp,
+                        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                        label = "islandPillWidth"
                     )
 
                     val interactionSource = remember { MutableInteractionSource() }
                     Box(
                         modifier = Modifier
-                            .height(48.dp)
-                            .clip(RoundedCornerShape(26.dp))
-                            .then(
-                                if (selected) {
-                                    Modifier.background(activePillBrush, RoundedCornerShape(26.dp))
-                                } else {
-                                    Modifier
-                                }
-                            )
+                            .size(width = pillWidth, height = 50.dp)
+                            .clip(CircleShape)
+                            .background(pillBg)
                             .clickable(
                                 interactionSource = interactionSource,
                                 indication = ripple(bounded = true),
                                 onClick = { onSelect(item.route) }
                             )
-                            .padding(horizontal = if (selected) 16.dp else 14.dp)
                             .testTag(item.testTag),
                         contentAlignment = Alignment.Center
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.Center
+                        BadgedBox(
+                            badge = {
+                                if (item.hasBadge) {
+                                    Badge(containerColor = MaterialTheme.colorScheme.secondary)
+                                }
+                            }
                         ) {
-                            BadgedBox(
-                                badge = {
-                                    if (item.hasBadge) {
-                                        Badge(containerColor = MaterialTheme.colorScheme.secondary)
-                                    }
-                                }
-                            ) {
-                                Icon(
-                                    imageVector = if (selected) item.selectedIcon else item.unselectedIcon,
-                                    contentDescription = item.label,
-                                    tint = contentColor,
-                                    modifier = Modifier.size(22.dp)
-                                )
-                            }
-                            AnimatedVisibility(
-                                visible = selected,
-                                enter = fadeIn() + scaleIn(initialScale = 0.85f),
-                                exit = fadeOut() + scaleOut(targetScale = 0.85f)
-                            ) {
-                                Row {
-                                    Spacer(modifier = Modifier.width(7.dp))
-                                    Text(
-                                        text = item.label,
-                                        style = MaterialTheme.typography.labelLarge,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = contentColor,
-                                        maxLines = 1
-                                    )
-                                }
-                            }
+                            Icon(
+                                imageVector = if (selected) item.selectedIcon else item.unselectedIcon,
+                                contentDescription = item.label,
+                                tint = iconTint,
+                                modifier = Modifier.size(22.dp)
+                            )
                         }
                     }
                 }
@@ -188,17 +157,11 @@ fun FloatingIslandNavRail(
     onSelect: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val railShape = RoundedCornerShape(28.dp)
+    val railShape = RoundedCornerShape(32.dp)
     val borderBrush = Brush.verticalGradient(
         listOf(
             Color.White.copy(alpha = 0.20f),
-            MaterialTheme.colorScheme.outline.copy(alpha = 0.40f)
-        )
-    )
-    val glassSurface = Brush.verticalGradient(
-        listOf(
-            MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.84f),
-            MaterialTheme.colorScheme.surface.copy(alpha = 0.78f)
+            Color.White.copy(alpha = 0.06f)
         )
     )
 
@@ -209,29 +172,23 @@ fun FloatingIslandNavRail(
         shape = railShape,
         color = Color.Transparent,
         border = BorderStroke(1.dp, borderBrush),
-        shadowElevation = 16.dp
+        shadowElevation = 18.dp
     ) {
         Column(
             modifier = Modifier
-                .background(glassSurface)
-                .padding(horizontal = 10.dp, vertical = 16.dp),
+                .background(Color(0xFF14141E).copy(alpha = 0.92f))
+                .padding(horizontal = 10.dp, vertical = 18.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             items.forEach { item ->
                 val selected = currentRoute == item.route
-                val activeBrush = Brush.verticalGradient(
-                    listOf(
-                        MaterialTheme.colorScheme.primary,
-                        MaterialTheme.colorScheme.secondary
-                    )
-                )
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     modifier = Modifier
-                        .size(width = 64.dp, height = 56.dp)
-                        .clip(RoundedCornerShape(18.dp))
-                        .then(if (selected) Modifier.background(activeBrush) else Modifier)
+                        .size(width = 60.dp, height = 56.dp)
+                        .clip(RoundedCornerShape(20.dp))
+                        .then(if (selected) Modifier.background(Color.White) else Modifier)
                         .clickable { onSelect(item.route) }
                         .testTag(item.testTag),
                     verticalArrangement = Arrangement.Center
@@ -244,15 +201,16 @@ fun FloatingIslandNavRail(
                         Icon(
                             imageVector = if (selected) item.selectedIcon else item.unselectedIcon,
                             contentDescription = item.label,
-                            tint = if (selected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(22.dp)
+                            tint = if (selected) Color(0xFF111118) else Color.White.copy(alpha = 0.68f),
+                            modifier = Modifier.size(21.dp)
                         )
                     }
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = item.label,
                         style = MaterialTheme.typography.labelSmall,
-                        color = if (selected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                        color = if (selected) Color(0xFF111118) else Color.White.copy(alpha = 0.68f),
                         maxLines = 1
                     )
                 }

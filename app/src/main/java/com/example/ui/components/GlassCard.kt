@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
@@ -33,10 +34,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-/**
- * Renders the deep obsidian backdrop with soft blurred violet & cyan ambient orbs
- * so frosted GlassCards naturally catch subtle light through their translucent surfaces.
- */
 @Composable
 fun StudioAmbientBackdrop(
     isDark: Boolean,
@@ -44,8 +41,8 @@ fun StudioAmbientBackdrop(
     content: @Composable BoxScope.() -> Unit
 ) {
     val bgColor = MaterialTheme.colorScheme.background
-    val violetGlow = MaterialTheme.colorScheme.primary.copy(alpha = if (isDark) 0.22f else 0.12f)
-    val cyanGlow = MaterialTheme.colorScheme.secondary.copy(alpha = if (isDark) 0.16f else 0.09f)
+    val violetGlow = MaterialTheme.colorScheme.primary.copy(alpha = if (isDark) 0.18f else 0.14f)
+    val cyanGlow = MaterialTheme.colorScheme.secondary.copy(alpha = if (isDark) 0.12f else 0.10f)
 
     Box(
         modifier = modifier
@@ -53,41 +50,29 @@ fun StudioAmbientBackdrop(
             .background(bgColor)
     ) {
         val blurModifier = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            Modifier.fillMaxSize().blur(56.dp)
+            Modifier.fillMaxSize().blur(64.dp)
         } else {
             Modifier.fillMaxSize()
         }
 
         Canvas(modifier = blurModifier) {
-            // Top-left violet studio aura
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(violetGlow, Color.Transparent),
-                    center = Offset(size.width * 0.18f, size.height * 0.12f),
+                    center = Offset(size.width * 0.2f, size.height * 0.14f),
                     radius = size.minDimension * 0.65f
                 ),
                 radius = size.minDimension * 0.65f,
-                center = Offset(size.width * 0.18f, size.height * 0.12f)
+                center = Offset(size.width * 0.2f, size.height * 0.14f)
             )
-            // Mid-right cyan acoustic aura
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(cyanGlow, Color.Transparent),
-                    center = Offset(size.width * 0.88f, size.height * 0.44f),
+                    center = Offset(size.width * 0.85f, size.height * 0.42f),
                     radius = size.minDimension * 0.55f
                 ),
                 radius = size.minDimension * 0.55f,
-                center = Offset(size.width * 0.88f, size.height * 0.44f)
-            )
-            // Bottom-center deep purple aura behind the floating island nav
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(violetGlow.copy(alpha = violetGlow.alpha * 0.85f), Color.Transparent),
-                    center = Offset(size.width * 0.5f, size.height * 0.92f),
-                    radius = size.minDimension * 0.6f
-                ),
-                radius = size.minDimension * 0.6f,
-                center = Offset(size.width * 0.5f, size.height * 0.92f)
+                center = Offset(size.width * 0.85f, size.height * 0.42f)
             )
         }
 
@@ -98,7 +83,7 @@ fun StudioAmbientBackdrop(
 @Composable
 fun GlassCard(
     modifier: Modifier = Modifier,
-    cornerRadius: Dp = 22.dp,
+    cornerRadius: Dp = 24.dp,
     accentBorder: Boolean = false,
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
@@ -107,22 +92,22 @@ fun GlassCard(
     val borderBrush = if (accentBorder) {
         Brush.verticalGradient(
             listOf(
-                MaterialTheme.colorScheme.primary.copy(alpha = 0.65f),
-                MaterialTheme.colorScheme.secondary.copy(alpha = 0.28f)
+                MaterialTheme.colorScheme.primary.copy(alpha = 0.55f),
+                MaterialTheme.colorScheme.secondary.copy(alpha = 0.22f)
             )
         )
     } else {
         Brush.verticalGradient(
             listOf(
-                Color.White.copy(alpha = 0.16f),
-                MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
+                Color.White.copy(alpha = 0.14f),
+                MaterialTheme.colorScheme.outline.copy(alpha = 0.28f)
             )
         )
     }
     val glassFill = Brush.verticalGradient(
         colors = listOf(
-            MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.72f),
-            MaterialTheme.colorScheme.surface.copy(alpha = 0.60f)
+            MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.74f),
+            MaterialTheme.colorScheme.surface.copy(alpha = 0.62f)
         )
     )
 
@@ -133,7 +118,7 @@ fun GlassCard(
             shape = shape,
             color = Color.Transparent,
             border = BorderStroke(1.dp, borderBrush),
-            shadowElevation = 6.dp
+            shadowElevation = 4.dp
         ) {
             Column(
                 modifier = Modifier
@@ -148,7 +133,7 @@ fun GlassCard(
             shape = shape,
             color = Color.Transparent,
             border = BorderStroke(1.dp, borderBrush),
-            shadowElevation = 4.dp
+            shadowElevation = 2.dp
         ) {
             Column(
                 modifier = Modifier
@@ -167,20 +152,12 @@ fun AiDemoNoticeBanner(
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.32f),
-        border = BorderStroke(
-            1.dp,
-            Brush.horizontalGradient(
-                listOf(
-                    MaterialTheme.colorScheme.primary.copy(alpha = 0.5f),
-                    MaterialTheme.colorScheme.secondary.copy(alpha = 0.35f)
-                )
-            )
-        )
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.62f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.28f))
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Start
         ) {
@@ -188,13 +165,14 @@ fun AiDemoNoticeBanner(
                 imageVector = Icons.Outlined.AutoAwesome,
                 contentDescription = "AI Demo Mode notice",
                 tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(18.dp)
+                modifier = Modifier.size(15.dp)
             )
-            Spacer(modifier = Modifier.width(10.dp))
+            Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = message,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.90f)
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2
             )
         }
     }

@@ -1,8 +1,35 @@
 <?xml version="1.0" encoding="utf-8"?>
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item
-        android:width="66dp"
-        android:height="66dp"
-        android:drawable="@drawable/scribe_studio_icon_1797922704375"
-        android:gravity="center" />
-</layer-list>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Studio Microphone Capsule -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,28C58.42,28 62,31.58 62,36L62,48C62,52.42 58.42,56 54,56C49.58,56 46,52.42 46,48L46,36C46,31.58 49.58,28 54,28Z" />
+
+    <!-- Cradle Arc & Stand -->
+    <path
+        android:fillColor="@android:color/transparent"
+        android:strokeColor="#A78BFA"
+        android:strokeWidth="3.6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M39,47C39,55.28 45.72,62 54,62C62.28,62 69,55.28 69,47" />
+    <path
+        android:fillColor="@android:color/transparent"
+        android:strokeColor="#A78BFA"
+        android:strokeWidth="3.6"
+        android:strokeLineCap="round"
+        android:pathData="M54,62L54,72M45,72L63,72" />
+
+    <!-- Symmetrical Acoustic Wave Bars -->
+    <path
+        android:fillColor="@android:color/transparent"
+        android:strokeColor="#22D3EE"
+        android:strokeWidth="3.8"
+        android:strokeLineCap="round"
+        android:pathData="M31,39L31,57M24,44L24,52M77,39L77,57M84,44L84,52" />
+</vector>

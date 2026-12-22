@@ -180,6 +180,7 @@ fun ScribeStudioApp(
                             items = navItems,
                             currentRoute = currentRoute,
                             onSelect = onSelectRoute,
+                            isDark = isDarkMode,
                             modifier = Modifier.align(Alignment.BottomCenter)
                         )
                     }

@@ -149,49 +149,72 @@ fun NewTranscriptionScreen(
     ) {
         item {
             Surface(
-                shape = RoundedCornerShape(24.dp),
-                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.16f)),
-                shadowElevation = 8.dp
+                shape = RoundedCornerShape(26.dp),
+                color = Color.Transparent,
+                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.18f)),
+                shadowElevation = 10.dp
             ) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(132.dp)
-                ) {
-                    Image(
-                        painter = painterResource(id = R.drawable.img_studio_hero_1797922705214),
-                        contentDescription = "Scribe Studio mastering waveform banner",
-                        modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Crop
-                    )
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(
-                                Brush.verticalGradient(
-                                    listOf(
-                                        Color.Transparent,
-                                        MaterialTheme.colorScheme.background.copy(alpha = 0.88f)
-                                    )
+                        .background(
+                            Brush.linearGradient(
+                                listOf(
+                                    Color(0xFF7B61FF),
+                                    Color(0xFFA78BFA),
+                                    Color(0xFF67E8F9).copy(alpha = 0.85f)
                                 )
                             )
-                    )
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(18.dp),
-                        verticalArrangement = Arrangement.Bottom
+                        )
+                        .padding(20.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            text = "New Transcription",
-                            style = MaterialTheme.typography.headlineMedium,
-                            color = MaterialTheme.colorScheme.onBackground
-                        )
-                        Text(
-                            text = "Record live or import MP3, WAV, M4A, WebM, OGG, FLAC (Max 100 MB)",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.85f)
-                        )
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Surface(
+                                shape = CircleShape,
+                                color = Color(0xFF111118).copy(alpha = 0.14f)
+                            ) {
+                                Text(
+                                    text = "CAPTURE & IMPORT",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = Color(0xFF111118),
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                )
+                            }
+                            Text(
+                                text = "New Transcription",
+                                style = MaterialTheme.typography.headlineMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFF0E0E16)
+                            )
+                            Text(
+                                text = "Mic recording or MP3, WAV, M4A, WebM, OGG, FLAC up to 100 MB",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Color(0xFF1A1A28).copy(alpha = 0.85f)
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Box(
+                            modifier = Modifier
+                                .size(54.dp)
+                                .clip(CircleShape)
+                                .background(Color(0xFF111118)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.GraphicEq,
+                                contentDescription = "Audio Studio Cover",
+                                tint = Color.White,
+                                modifier = Modifier.size(26.dp)
+                            )
+                        }
                     }
                 }
             }

@@ -16,7 +16,7 @@ private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(na
 data class AppSettings(
     val isDarkMode: Boolean = true,
     val githubOwner: String = "scribestudio",
-    val githubRepo: String = "scribe-studio-android",
+    val githubRepo: String = "scribe-studio",
     val autoCheckUpdates: Boolean = true,
     val lastUpdateCheckMs: Long = 0L,
     val skippedVersion: String = ""
@@ -37,7 +37,7 @@ class SettingsDataStore(private val context: Context) {
         AppSettings(
             isDarkMode = prefs[Keys.IS_DARK_MODE] ?: true,
             githubOwner = prefs[Keys.GITHUB_OWNER] ?: "scribestudio",
-            githubRepo = prefs[Keys.GITHUB_REPO] ?: "scribe-studio-android",
+            githubRepo = prefs[Keys.GITHUB_REPO] ?: "scribe-studio",
             autoCheckUpdates = prefs[Keys.AUTO_CHECK_UPDATES] ?: true,
             lastUpdateCheckMs = prefs[Keys.LAST_UPDATE_CHECK_MS] ?: 0L,
             skippedVersion = prefs[Keys.SKIPPED_VERSION] ?: ""
@@ -51,7 +51,7 @@ class SettingsDataStore(private val context: Context) {
     suspend fun setGithubRepository(owner: String, repo: String) {
         context.dataStore.edit {
             it[Keys.GITHUB_OWNER] = owner.trim().ifBlank { "scribestudio" }
-            it[Keys.GITHUB_REPO] = repo.trim().ifBlank { "scribe-studio-android" }
+            it[Keys.GITHUB_REPO] = repo.trim().ifBlank { "scribe-studio" }
         }
     }
 

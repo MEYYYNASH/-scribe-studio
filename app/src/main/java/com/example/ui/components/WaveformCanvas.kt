@@ -28,7 +28,7 @@ fun InteractiveWaveformCanvas(
 ) {
     val activeStart = MaterialTheme.colorScheme.primary
     val activeEnd = MaterialTheme.colorScheme.secondary
-    val inactiveColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.28f)
+    val inactiveColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.25f)
     val playheadColor = MaterialTheme.colorScheme.secondary
 
     val bars = peaks.ifEmpty { List(60) { 0.3f } }
@@ -90,6 +90,46 @@ fun InteractiveWaveformCanvas(
             end = Offset(playheadX, size.height),
             strokeWidth = 2.dp.toPx()
         )
+    }
+}
+
+@Composable
+fun MiniWaveformBars(
+    peaks: List<Float>,
+    modifier: Modifier = Modifier,
+    height: Dp = 26.dp
+) {
+    val barBrush = Brush.horizontalGradient(
+        listOf(
+            MaterialTheme.colorScheme.primary.copy(alpha = 0.78f),
+            MaterialTheme.colorScheme.secondary.copy(alpha = 0.78f)
+        )
+    )
+    val bars = (peaks.ifEmpty { List(36) { 0.35f } }).take(42)
+
+    Canvas(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(height)
+            .semantics { contentDescription = "Recording waveform preview" }
+    ) {
+        val count = bars.size
+        val slotWidth = size.width / count
+        val barWidth = (slotWidth * 0.52f).coerceAtLeast(1.8.dp.toPx())
+        val centerY = size.height / 2f
+        val maxH = size.height * 0.9f
+
+        bars.forEachIndexed { idx, amp ->
+            val h = amp.coerceIn(0.14f, 1f) * maxH
+            val x = idx * slotWidth + (slotWidth - barWidth) / 2f
+            val y = centerY - h / 2f
+            drawRoundRect(
+                brush = barBrush,
+                topLeft = Offset(x, y),
+                size = Size(barWidth, h),
+                cornerRadius = CornerRadius(barWidth / 2f, barWidth / 2f)
+            )
+        }
     }
 }
 

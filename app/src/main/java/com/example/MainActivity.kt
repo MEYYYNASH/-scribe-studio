@@ -4,10 +4,10 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -20,25 +20,16 @@ import androidx.compose.material.icons.outlined.AddCircleOutline
 import androidx.compose.material.icons.outlined.Dashboard
 import androidx.compose.material.icons.outlined.GraphicEq
 import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material3.Badge
-import androidx.compose.material3.BadgedBox
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationRail
-import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -47,6 +38,10 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.ui.components.AppUpdateDialog
+import com.example.ui.components.FloatingIslandNavBar
+import com.example.ui.components.FloatingIslandNavRail
+import com.example.ui.components.IslandNavItem
+import com.example.ui.components.StudioAmbientBackdrop
 import com.example.ui.screens.DashboardScreen
 import com.example.ui.screens.NewTranscriptionScreen
 import com.example.ui.screens.SettingsScreen
@@ -63,21 +58,6 @@ const val ROUTE_CREATE = "create"
 const val ROUTE_STUDIO = "studio"
 const val ROUTE_SETTINGS = "settings"
 
-private data class NavDestination(
-    val route: String,
-    val label: String,
-    val selectedIcon: ImageVector,
-    val unselectedIcon: ImageVector,
-    val testTag: String
-)
-
-private val DESTINATIONS = listOf(
-    NavDestination(ROUTE_DASHBOARD, "Dashboard", Icons.Filled.Dashboard, Icons.Outlined.Dashboard, "nav_dashboard"),
-    NavDestination(ROUTE_CREATE, "New", Icons.Filled.AddCircle, Icons.Outlined.AddCircleOutline, "nav_create"),
-    NavDestination(ROUTE_STUDIO, "Studio", Icons.Filled.GraphicEq, Icons.Outlined.GraphicEq, "nav_studio"),
-    NavDestination(ROUTE_SETTINGS, "Settings", Icons.Filled.Settings, Icons.Outlined.Settings, "nav_settings")
-)
-
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -87,7 +67,10 @@ class MainActivity : ComponentActivity() {
             val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
 
             ScribeStudioTheme(darkTheme = settings.isDarkMode) {
-                ScribeStudioApp(settingsViewModel = settingsViewModel)
+                ScribeStudioApp(
+                    isDarkMode = settings.isDarkMode,
+                    settingsViewModel = settingsViewModel
+                )
             }
         }
     }
@@ -95,6 +78,7 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun ScribeStudioApp(
+    isDarkMode: Boolean,
     settingsViewModel: SettingsUpdaterViewModel
 ) {
     val context = LocalContext.current
@@ -118,127 +102,86 @@ fun ScribeStudioApp(
         }
     }
 
-    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val useNavRail = maxWidth >= 600.dp
+    val onSelectRoute: (String) -> Unit = { route ->
+        navController.navigate(route) {
+            popUpTo(ROUTE_DASHBOARD) { saveState = true }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
 
-        Scaffold(
-            modifier = Modifier.fillMaxSize(),
-            contentWindowInsets = WindowInsets.safeDrawing,
-            containerColor = MaterialTheme.colorScheme.background,
-            bottomBar = {
-                if (!useNavRail) {
-                    NavigationBar(
-                        containerColor = MaterialTheme.colorScheme.surface
-                    ) {
-                        DESTINATIONS.forEach { dest ->
-                            val selected = currentRoute == dest.route
-                            val hasUpdateBadge = dest.route == ROUTE_SETTINGS &&
-                                updaterState.checkStatus == UpdateCheckStatus.UPDATE_AVAILABLE
-                            NavigationBarItem(
-                                selected = selected,
-                                onClick = {
-                                    navController.navigate(dest.route) {
-                                        popUpTo(ROUTE_DASHBOARD) { saveState = true }
-                                        launchSingleTop = true
-                                        restoreState = true
-                                    }
-                                },
-                                icon = {
-                                    BadgedBox(
-                                        badge = {
-                                            if (hasUpdateBadge) Badge()
-                                        }
-                                    ) {
-                                        Icon(
-                                            imageVector = if (selected) dest.selectedIcon else dest.unselectedIcon,
-                                            contentDescription = dest.label
-                                        )
-                                    }
-                                },
-                                label = { Text(dest.label) },
-                                modifier = Modifier.testTag(dest.testTag)
-                            )
-                        }
-                    }
-                }
-            }
-        ) { innerPadding ->
-            Row(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding)
-            ) {
-                if (useNavRail) {
-                    NavigationRail(
-                        modifier = Modifier.fillMaxHeight(),
-                        containerColor = MaterialTheme.colorScheme.surface
-                    ) {
-                        DESTINATIONS.forEach { dest ->
-                            val selected = currentRoute == dest.route
-                            val hasUpdateBadge = dest.route == ROUTE_SETTINGS &&
-                                updaterState.checkStatus == UpdateCheckStatus.UPDATE_AVAILABLE
-                            NavigationRailItem(
-                                selected = selected,
-                                onClick = {
-                                    navController.navigate(dest.route) {
-                                        popUpTo(ROUTE_DASHBOARD) { saveState = true }
-                                        launchSingleTop = true
-                                        restoreState = true
-                                    }
-                                },
-                                icon = {
-                                    BadgedBox(
-                                        badge = {
-                                            if (hasUpdateBadge) Badge()
-                                        }
-                                    ) {
-                                        Icon(
-                                            imageVector = if (selected) dest.selectedIcon else dest.unselectedIcon,
-                                            contentDescription = dest.label
-                                        )
-                                    }
-                                },
-                                label = { Text(dest.label) },
-                                modifier = Modifier.testTag(dest.testTag)
-                            )
-                        }
-                    }
-                }
+    val hasUpdateBadge = updaterState.checkStatus == UpdateCheckStatus.UPDATE_AVAILABLE
+    val navItems = listOf(
+        IslandNavItem(ROUTE_DASHBOARD, "Dashboard", Icons.Filled.Dashboard, Icons.Outlined.Dashboard, "nav_dashboard"),
+        IslandNavItem(ROUTE_CREATE, "New", Icons.Filled.AddCircle, Icons.Outlined.AddCircleOutline, "nav_create"),
+        IslandNavItem(ROUTE_STUDIO, "Studio", Icons.Filled.GraphicEq, Icons.Outlined.GraphicEq, "nav_studio"),
+        IslandNavItem(ROUTE_SETTINGS, "Settings", Icons.Filled.Settings, Icons.Outlined.Settings, "nav_settings", hasBadge = hasUpdateBadge)
+    )
 
-                NavHost(
-                    navController = navController,
-                    startDestination = ROUTE_DASHBOARD,
-                    modifier = Modifier.weight(1f)
+    StudioAmbientBackdrop(isDark = isDarkMode) {
+        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+            val useNavRail = maxWidth >= 600.dp
+
+            Scaffold(
+                modifier = Modifier.fillMaxSize(),
+                contentWindowInsets = WindowInsets.safeDrawing,
+                containerColor = Color.Transparent
+            ) { innerPadding ->
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding)
                 ) {
-                    composable(ROUTE_DASHBOARD) {
-                        DashboardScreen(
-                            viewModel = dashboardViewModel,
-                            onOpenNewTranscription = {
-                                navController.navigate(ROUTE_CREATE) { launchSingleTop = true }
-                            },
-                            onOpenSession = navigateToSession
-                        )
-                    }
-                    composable(ROUTE_CREATE) {
-                        NewTranscriptionScreen(
-                            viewModel = transcribeViewModel,
-                            onSessionCreated = { sessionId ->
-                                dashboardViewModel.refreshStorageUsage()
-                                navigateToSession(sessionId)
+                    Row(modifier = Modifier.fillMaxSize()) {
+                        if (useNavRail) {
+                            FloatingIslandNavRail(
+                                items = navItems,
+                                currentRoute = currentRoute,
+                                onSelect = onSelectRoute
+                            )
+                        }
+
+                        NavHost(
+                            navController = navController,
+                            startDestination = ROUTE_DASHBOARD,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            composable(ROUTE_DASHBOARD) {
+                                DashboardScreen(
+                                    viewModel = dashboardViewModel,
+                                    onOpenNewTranscription = { onSelectRoute(ROUTE_CREATE) },
+                                    onOpenSession = navigateToSession
+                                )
                             }
-                        )
-                    }
-                    composable(ROUTE_STUDIO) {
-                        StudioScreen(
-                            sessionId = activeSessionId,
-                            viewModel = studioViewModel,
-                            onGoToCreate = {
-                                navController.navigate(ROUTE_CREATE) { launchSingleTop = true }
+                            composable(ROUTE_CREATE) {
+                                NewTranscriptionScreen(
+                                    viewModel = transcribeViewModel,
+                                    onSessionCreated = { sessionId ->
+                                        dashboardViewModel.refreshStorageUsage()
+                                        navigateToSession(sessionId)
+                                    }
+                                )
                             }
-                        )
+                            composable(ROUTE_STUDIO) {
+                                StudioScreen(
+                                    sessionId = activeSessionId,
+                                    viewModel = studioViewModel,
+                                    onGoToCreate = { onSelectRoute(ROUTE_CREATE) }
+                                )
+                            }
+                            composable(ROUTE_SETTINGS) {
+                                SettingsScreen(viewModel = settingsViewModel)
+                            }
+                        }
                     }
-                    composable(ROUTE_SETTINGS) {
-                        SettingsScreen(viewModel = settingsViewModel)
+
+                    if (!useNavRail) {
+                        FloatingIslandNavBar(
+                            items = navItems,
+                            currentRoute = currentRoute,
+                            onSelect = onSelectRoute,
+                            modifier = Modifier.align(Alignment.BottomCenter)
+                        )
                     }
                 }
             }

@@ -569,7 +569,7 @@ private fun StudioTranscriptColumn(
 
         LazyColumn(
             modifier = Modifier.weight(1f),
-            contentPadding = PaddingValues(bottom = 100.dp),
+            contentPadding = PaddingValues(bottom = 120.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             item {
@@ -578,7 +578,7 @@ private fun StudioTranscriptColumn(
 
             if (!sessionSummary.isNullOrBlank()) {
                 item {
-                    GlassCard(accentBorder = true, cornerRadius = 16.dp) {
+                    GlassCard(accentBorder = true, cornerRadius = 18.dp) {
                         Text(
                             text = "AI SUMMARY",
                             style = MaterialTheme.typography.labelSmall,
@@ -601,18 +601,18 @@ private fun StudioTranscriptColumn(
 
                 Surface(
                     onClick = { onSeekToSegment(seg) },
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(18.dp),
                     color = if (isActiveSegment) {
-                        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
+                        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.42f)
                     } else {
-                        MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.85f)
+                        MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.68f)
                     },
                     border = BorderStroke(
                         width = if (isActiveSegment) 1.5.dp else 1.dp,
                         color = if (isActiveSegment) {
                             MaterialTheme.colorScheme.primary
                         } else {
-                            MaterialTheme.colorScheme.outlineVariant
+                            MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)
                         }
                     ),
                     modifier = Modifier

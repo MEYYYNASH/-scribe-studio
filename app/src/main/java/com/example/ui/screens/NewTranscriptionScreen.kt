@@ -4,8 +4,14 @@ import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -56,6 +62,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -87,7 +96,7 @@ fun NewTranscriptionScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val recState by viewModel.recordingState.collectAsStateWithLifecycle()
 
-    var selectedTab by rememberSaveable { mutableIntStateOf(0) } // 0 = Record, 1 = Upload / Batch
+    var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     var hasMicPermission by remember {
         mutableStateOf(
             ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
@@ -120,30 +129,53 @@ fun NewTranscriptionScreen(
         }
     }
 
+    val infiniteTransition = rememberInfiniteTransition(label = "recPulse")
+    val pulseScale by infiniteTransition.animateFloat(
+        initialValue = 1f,
+        targetValue = 1.18f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(900),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "pulseScale"
+    )
+
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
             .padding(horizontal = 16.dp),
-        contentPadding = PaddingValues(top = 16.dp, bottom = 100.dp),
+        contentPadding = PaddingValues(top = 16.dp, bottom = 120.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(126.dp)
-                    .clip(RoundedCornerShape(22.dp))
+            Surface(
+                shape = RoundedCornerShape(24.dp),
+                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.16f)),
+                shadowElevation = 8.dp
             ) {
-                Image(
-                    painter = painterResource(id = R.drawable.img_studio_hero_1797922705214),
-                    contentDescription = "Scribe Studio mastering waveform banner",
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop
-                )
-                Surface(
-                    modifier = Modifier.fillMaxSize(),
-                    color = MaterialTheme.colorScheme.background.copy(alpha = 0.56f)
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(132.dp)
                 ) {
+                    Image(
+                        painter = painterResource(id = R.drawable.img_studio_hero_1797922705214),
+                        contentDescription = "Scribe Studio mastering waveform banner",
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop
+                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(
+                                Brush.verticalGradient(
+                                    listOf(
+                                        Color.Transparent,
+                                        MaterialTheme.colorScheme.background.copy(alpha = 0.88f)
+                                    )
+                                )
+                            )
+                    )
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
@@ -206,7 +238,7 @@ fun NewTranscriptionScreen(
                             Text(
                                 text = when {
                                     recState.isRecording && recState.isPaused -> "Recording Paused"
-                                    recState.isRecording -> "Recording Live Audio"
+                                    recState.isRecording -> "Capturing Live Audio"
                                     else -> "Studio Microphone Ready"
                                 },
                                 style = MaterialTheme.typography.titleMedium
@@ -243,8 +275,8 @@ fun NewTranscriptionScreen(
                     if (uiState.enableLiveTranscription && (recState.liveTranscript.isNotBlank() || recState.partialTranscript.isNotBlank())) {
                         Spacer(modifier = Modifier.height(12.dp))
                         Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                            shape = RoundedCornerShape(14.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.72f),
                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                         ) {
                             Column(modifier = Modifier.padding(12.dp)) {
@@ -270,7 +302,7 @@ fun NewTranscriptionScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         if (!recState.isRecording) {
-                            Button(
+                            Surface(
                                 onClick = {
                                     if (hasMicPermission) {
                                         viewModel.startRecording()
@@ -280,13 +312,34 @@ fun NewTranscriptionScreen(
                                 },
                                 enabled = !uiState.isProcessing,
                                 shape = CircleShape,
+                                color = Color.Transparent,
+                                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.25f)),
+                                shadowElevation = 10.dp,
                                 modifier = Modifier
                                     .height(54.dp)
                                     .testTag("start_recording_button")
                             ) {
-                                Icon(Icons.Filled.Mic, contentDescription = null)
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text("Start Recording")
+                                Row(
+                                    modifier = Modifier
+                                        .background(
+                                            Brush.horizontalGradient(
+                                                listOf(
+                                                    MaterialTheme.colorScheme.primary,
+                                                    MaterialTheme.colorScheme.secondary
+                                                )
+                                            )
+                                        )
+                                        .padding(horizontal = 24.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(Icons.Filled.Mic, contentDescription = null, tint = Color.White)
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(
+                                        text = "Start Recording",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = Color.White
+                                    )
+                                }
                             }
                         } else {
                             OutlinedButton(
@@ -305,16 +358,28 @@ fun NewTranscriptionScreen(
                                 Text(if (recState.isPaused) "Resume" else "Pause")
                             }
 
-                            Button(
-                                onClick = { viewModel.stopAndTranscribeRecording(onSessionCreated) },
-                                colors = ButtonDefaults.buttonColors(containerColor = RoseError),
-                                modifier = Modifier
-                                    .height(50.dp)
-                                    .testTag("stop_transcribe_button")
-                            ) {
-                                Icon(Icons.Filled.Stop, contentDescription = null)
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text("Stop & Transcribe")
+                            Box(contentAlignment = Alignment.Center) {
+                                if (!recState.isPaused) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(56.dp)
+                                            .scale(pulseScale)
+                                            .clip(CircleShape)
+                                            .background(RoseError.copy(alpha = 0.22f))
+                                    )
+                                }
+                                Button(
+                                    onClick = { viewModel.stopAndTranscribeRecording(onSessionCreated) },
+                                    colors = ButtonDefaults.buttonColors(containerColor = RoseError),
+                                    shape = CircleShape,
+                                    modifier = Modifier
+                                        .height(50.dp)
+                                        .testTag("stop_transcribe_button")
+                                ) {
+                                    Icon(Icons.Filled.Stop, contentDescription = null)
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text("Stop & Transcribe")
+                                }
                             }
                         }
                     }
@@ -328,12 +393,27 @@ fun NewTranscriptionScreen(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Outlined.LibraryMusic,
-                            contentDescription = "Import audio",
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(44.dp)
-                        )
+                        Box(
+                            modifier = Modifier
+                                .size(62.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    Brush.linearGradient(
+                                        listOf(
+                                            MaterialTheme.colorScheme.primary.copy(alpha = 0.28f),
+                                            MaterialTheme.colorScheme.secondary.copy(alpha = 0.22f)
+                                        )
+                                    )
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.LibraryMusic,
+                                contentDescription = "Import audio",
+                                tint = MaterialTheme.colorScheme.secondary,
+                                modifier = Modifier.size(30.dp)
+                            )
+                        }
                         Text(
                             text = "Upload Audio File or Batch",
                             style = MaterialTheme.typography.titleMedium
@@ -375,7 +455,6 @@ fun NewTranscriptionScreen(
             }
         }
 
-        // Processing / Batch Queue status
         if (uiState.isProcessing || uiState.batchItems.isNotEmpty()) {
             item {
                 GlassCard {
@@ -426,7 +505,7 @@ fun NewTranscriptionScreen(
         if (!activeError.isNullOrBlank()) {
             item {
                 Surface(
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(16.dp),
                     color = RoseError.copy(alpha = 0.16f),
                     border = BorderStroke(1.dp, RoseError.copy(alpha = 0.5f))
                 ) {
@@ -451,7 +530,6 @@ fun NewTranscriptionScreen(
             }
         }
 
-        // Language & Pipeline Options
         item {
             GlassCard {
                 Text(
